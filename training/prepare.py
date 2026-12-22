@@ -1,10 +1,10 @@
-"""Сирий архів METAR (IEM) -> чиста погодинна таблиця для навчання.
+"""Сирий архів METAR (IEM) -> чиста таблиця з кроком 30 хвилин для навчання.
 
 Запуск з кореня репозиторію:
-    python training/prepare.py training/data/UKLL.csv training/data/UKLL_hourly.csv
+    python training/prepare.py training/data/UKLL.csv training/data/UKLL_30min.csv
 
 Стовпці результату:
-    time      година, UTC (без пропусків; де даних немає, інші стовпці порожні)
+    time      час, UTC, кожні 30 хвилин (де даних немає, інші стовпці порожні)
     pressure  QNH, гПа (тиск, зведений до рівня моря)
     weather   0 = ясно, 1 = хмарно, 2 = опади
 """
@@ -23,7 +23,8 @@ OVERCAST = re.compile(r"(?<!\S)(?:BKN|OVC|VV)(?:\d{3}|///)")   # 5/8 неба й
 CLEAR = re.compile(r"(?<!\S)(?:CAVOK|SKC|NSC|NCD|CLR|(?:FEW|SCT)\d{3})")
 
 SPIKE = 4        # гПа: на стільки замір може відрізнятися від сусідів
-TOLERANCE = "15min"   # найдальше зведення, яке ще годиться для цілої години
+STEP = "30min"        # крок таблиці
+TOLERANCE = "10min"   # допуск: найдальше зведення, яке ще годиться для кроку
 
 
 def classify(report):
@@ -69,9 +70,9 @@ def main(src, dst):
     log.append(("погоду не розпізнано", df.weather.isna().sum()))
 
     df = df.drop_duplicates("valid", keep="last").sort_values("valid")
-    hours = pd.DataFrame({"time": pd.date_range(
-        df.valid.min().ceil("h"), df.valid.max().floor("h"), freq="h").astype(df.valid.dtype)})
-    out = pd.merge_asof(hours, df[["valid", "pressure", "weather"]],
+    grid = pd.DataFrame({"time": pd.date_range(
+        df.valid.min().ceil(STEP), df.valid.max().floor(STEP), freq=STEP).astype(df.valid.dtype)})
+    out = pd.merge_asof(grid, df[["valid", "pressure", "weather"]],
                         left_on="time", right_on="valid",
                         direction="nearest", tolerance=pd.Timedelta(TOLERANCE))
     out = out.drop(columns="valid")
@@ -79,7 +80,7 @@ def main(src, dst):
     out["weather"] = out.weather.astype("Int64")
     out.to_csv(dst, index=False)
 
-    log += [("годин у результаті", len(out)),
+    log += [("рядків у результаті", len(out)),
             ("з них без даних", out.pressure.isna().sum())]
     for name, n in log:
         print(f"{name:38}{n:>8}")
