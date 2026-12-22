@@ -12,6 +12,8 @@ def to_tensor(table):
 
 EPOCHS = 1
 
+torch.manual_seed(0)
+
 df = pd.read_csv("training/data/UKLL_30min.csv", parse_dates=["time"])
 df = df[df["time"].dt.year >= 2013] # До 2013 найбільше пропусків та решти незручного. Це не аргумент відкидати, але хай буде
 
