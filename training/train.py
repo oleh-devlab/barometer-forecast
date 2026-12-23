@@ -19,13 +19,13 @@ torch.manual_seed(0)
 
 # ------- Дані
 
-df = pd.read_csv("training/data/UKLL_30min.csv", parse_dates=["time"])
+df = pd.read_csv("training/data/goerlitz_tenths.csv", parse_dates=["time"])
 df = df[df["time"].dt.year >= 2013]  # До 2013 найбільше пропусків та решти незручного. Це не аргумент відкидати, але хай буде
 
 X, y, time = make_windows(df, WINDOW, HORIZON)
 
-is_train = time.dt.year <= 2019
-is_val = time.dt.year == 2020
+is_train = time.dt.year <= 2021
+is_val = time.dt.year.isin([2022, 2023])
 
 X_train, y_train = to_tensor(X[is_train]), to_tensor(y[is_train])
 X_val, y_val = to_tensor(X[is_val]), to_tensor(y[is_val])

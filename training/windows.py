@@ -41,12 +41,13 @@ def make_windows(df, window, horizon):
     horizon: на скільки годин уперед дивимося
 
     X:    те, що дає make_features
-    y:    1, якщо опади були хоч в одну з наступних horizon годин, інакше 0
+    y:    1, якщо опади були хоч раз у наступні horizon годин, інакше 0.
+          Є в таблиці стовпець real_rain, то рахується лише справжній дощ
     time: момент «зараз» для кожного рядка
     """
     X = make_features(df, window)
 
-    rain = is_rain(df)
+    rain = df["real_rain"].astype(float) if "real_rain" in df else is_rain(df)
     steps = range(1, horizon * STEPS_PER_HOUR + 1)
     future = pd.concat([rain.shift(-s) for s in steps], axis=1)
     y = future.max(axis=1, skipna=False)              # порожнє, якщо чогось не знаємо
