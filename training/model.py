@@ -3,7 +3,8 @@ from torch import nn
 
 WINDOW = 8
 HORIZON = 3
-THRESHOLD = 0.24
+THRESHOLD = 0.
+# 31 для Гьорліцу, 24-50 для Львова
 HIDDEN = 16
 
 

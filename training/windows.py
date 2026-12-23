@@ -5,14 +5,20 @@ RAIN = 2              # код опадів у стовпці weather
 STEPS_PER_HOUR = 2    # у таблиці рядок кожні 30 хвилин
 
 
+def is_rain(df):
+    """1 = опади, 0 = сухо, порожньо = невідомо."""
+    weather = df["weather"].astype(float)
+    return (weather == RAIN).astype(float).where(weather.notna())
+
+
 def make_features(df, window):
     """Входи моделі для кожного рядка таблиці з кроком 30 хвилин.
 
-    Потрібні лише стовпці time (UTC) і pressure (QNH, гПа).
+    Потрібні стовпці time (UTC), pressure (QNH, гПа) і weather (2 = опади).
     window: скільки годин історії бачить модель
 
     d0 (остання зміна тиску) ... d{2*window-1} (найдавніша),
-    p (тиск зараз), час доби й пора року.
+    p (тиск зараз), час доби, пора року й rain_now (1, якщо опади вже йдуть).
     Де бракує історії або є пропуск, у рядку лишаються порожні клітинки.
     """
     p = df["pressure"].astype(float)
@@ -25,6 +31,7 @@ def make_features(df, window):
     year = 2 * np.pi * df["time"].dt.dayofyear / 365.25
     X["day_sin"], X["day_cos"] = np.sin(day), np.cos(day)
     X["year_sin"], X["year_cos"] = np.sin(year), np.cos(year)
+    X["rain_now"] = is_rain(df)
     return X
 
 
@@ -39,8 +46,7 @@ def make_windows(df, window, horizon):
     """
     X = make_features(df, window)
 
-    weather = df["weather"].astype(float)
-    rain = (weather == RAIN).astype(float).where(weather.notna())
+    rain = is_rain(df)
     steps = range(1, horizon * STEPS_PER_HOUR + 1)
     future = pd.concat([rain.shift(-s) for s in steps], axis=1)
     y = future.max(axis=1, skipna=False)              # порожнє, якщо чогось не знаємо

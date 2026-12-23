@@ -6,7 +6,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from model import HORIZON, THRESHOLD, WINDOW, Net
 from windows import make_windows
 
-EPOCHS = 100
+EPOCHS = 15
 BATCH_SIZE = 256
 LEARNING_RATE = 0.001
 
