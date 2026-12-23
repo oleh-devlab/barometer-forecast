@@ -3,14 +3,16 @@ from torch import nn
 
 WINDOW = 8
 HORIZON = 3
-THRESHOLD = 0.5
+THRESHOLD = 0.24
+HIDDEN = 16
+
 
 class Net(nn.Module):
     def __init__(self, inputs):
         super().__init__()
-        self.layer1 = nn.Linear(inputs, 10)
-        self.layer2 = nn.Linear(10, 1)
+        self.hidden = nn.Linear(inputs, HIDDEN)
+        self.output = nn.Linear(HIDDEN, 1)
 
     def forward(self, x):
-        x = torch.relu(self.layer1(x))
-        return self.layer2(x)
+        x = torch.relu(self.hidden(x))
+        return self.output(x)
